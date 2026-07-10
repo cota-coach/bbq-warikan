@@ -1124,7 +1124,7 @@
         .filter((group) => group.count > 0 && group.weight > 0);
     }
 
-    function buildCandidates(ideal, unit) {
+    function buildCandidates(ideal, unit, total, count) {
       const center = Math.round(ideal / unit);
       const values = new Set();
       for (let offset = -8; offset <= 8; offset += 1) {
@@ -1132,10 +1132,22 @@
       }
       values.add(Math.floor(ideal / unit) * unit);
       values.add(Math.ceil(ideal / unit) * unit);
+
+      const safeCount = Math.max(1, Math.floor(safeNumber(count, 1)));
+      const maxUsefulPrice = Math.ceil(total / safeCount / unit) * unit;
+      const maxUsefulSteps = Math.floor((maxUsefulPrice + unit) / unit);
+      if (maxUsefulSteps <= 1000) {
+        for (let price = 0; price <= maxUsefulPrice + unit; price += unit) {
+          values.add(price);
+        }
+      } else {
+        for (let offset = -8; offset <= 8; offset += 1) {
+          values.add(Math.max(0, maxUsefulPrice + offset * unit));
+        }
+      }
+
       return [...values]
         .filter((value) => value >= 0)
-        .sort((a, b) => Math.abs(a - ideal) - Math.abs(b - ideal))
-        .slice(0, 13)
         .sort((a, b) => a - b);
     }
 
@@ -1156,7 +1168,7 @@
         return {
           ...group,
           ideal,
-          candidates: buildCandidates(ideal, unit)
+          candidates: buildCandidates(ideal, unit, total, group.count)
         };
       });
 
